@@ -233,6 +233,21 @@ footer{text-align:center;color:var(--faint);font-size:.76rem;padding:10px 18px 3
 .examtools{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:14px;font-size:.8rem;color:var(--faint)}
 .examtools .link{font-size:.82rem;color:var(--mute)}
 
+.pbtns{display:flex;gap:8px;flex-wrap:wrap}
+.pbtns .btn{padding:8px 14px;font-size:.85rem}
+.howto{font-size:.88rem;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:12px}
+.howto p{margin:.3em 0}.howto ul{margin:.4em 0;padding-left:1.2em}.howto li{margin:.25em 0}
+.st-mastered{--sc:var(--ok-line)}.st-recovering{--sc:var(--u4-line)}.st-wrong{--sc:var(--ko-line)}.st-new{--sc:var(--line2)}
+b.st{font-weight:600;color:var(--ink);border-bottom:3px solid var(--sc)}
+.sbar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--line);gap:2px}
+.sbar i{background:var(--sc);min-width:0}
+.slegend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--mute);margin-top:8px}
+.slegend .dot{display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--sc);margin-right:5px;vertical-align:-1px}
+.hist{display:inline-flex;align-items:center;gap:3px;margin-left:6px;vertical-align:middle}
+.hist i{width:7px;height:7px;border-radius:50%}
+.hist i.h1{background:var(--ok)}.hist i.h0{background:var(--ko)}
+.hist .st-t{font-style:normal;font-size:.72rem;color:var(--mute);margin-left:6px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb,var(--sc) 35%,transparent)}
+
 </style>
 </head>
 <body>
@@ -251,7 +266,8 @@ footer{text-align:center;color:var(--faint);font-size:.76rem;padding:10px 18px 3
       <p>Todas las preguntas de los Kahoot y de los «Ponte a prueba». Elige qué practicar y cómo, y empieza.</p>
       <div class="stats">
         <div class="stat"><b id="total">0</b><small>preguntas</small></div>
-        <div class="stat"><b id="seenStat">0</b><small>respondidas alguna vez</small></div>
+        <div class="stat"><b id="seenStat">0</b><small>practicadas</small></div>
+        <div class="stat"><b id="reviewStat">0</b><small>por repasar</small></div>
         <div class="stat"><b id="masteredStat">0%</b><small>dominadas por ti</small></div>
       </div>
     </div>
@@ -273,8 +289,8 @@ footer{text-align:center;color:var(--faint);font-size:.76rem;padding:10px 18px 3
         <div class="seg" id="src"><button data-v="all">Todas</button><button data-v="K">Kahoot</button><button data-v="P">Ponte a prueba</button></div>
       </div>
       <div class="opts-row">
-        <div class="t">Filtrar por mi historial<small><span id="wrongCount">0</span> falladas · <span id="newCount">0</span> sin hacer · <button class="link" id="clearWrong">borrar progreso</button></small></div>
-        <div class="seg" id="hist"><button data-v="all">Todas</button><button data-v="wrong">Solo falladas</button><button data-v="new">Sin hacer</button><button data-v="notok">Falladas + sin hacer</button></div>
+        <div class="t">Filtrar por mi historial<small><span id="wrongCount">0</span> por repasar · <span id="newCount">0</span> sin hacer · <button class="link" id="howBtn">¿cómo se cuenta?</button></small></div>
+        <div class="seg" id="hist"><button data-v="all">Todas</button><button data-v="wrong">Por repasar</button><button data-v="new">Sin hacer</button><button data-v="notok">No dominadas</button></div>
       </div>
     </div>
 
@@ -302,6 +318,23 @@ footer{text-align:center;color:var(--faint);font-size:.76rem;padding:10px 18px 3
         <label class="toggle"><input type="checkbox" id="auto"><span class="tr"></span></label></div>
       <div class="opts-row" id="penRow"><div class="t">Los fallos restan<small>Acierto +1 · fallo −1/(opciones−1)</small></div>
         <div class="seg" id="pen"><button data-v="0">No</button><button data-v="1">Sí</button></div></div>
+    </div>
+    <div class="card" id="progCard">
+      <div class="step"><i>4</i><h2>Tu progreso</h2></div>
+      <div class="howto hide" id="howto">
+        <p>Cada vez que respondes una pregunta se guarda el resultado, de las 10 últimas veces como máximo. Con ese historial cada pregunta queda en uno de estos estados:</p>
+        <ul>
+          <li><b class="st st-mastered">Dominada</b>: la acertaste la primera vez que la hiciste y no la has fallado nunca, o la habías fallado y después la has acertado <b>dos veces seguidas</b>.</li>
+          <li><b class="st st-recovering">En recuperación</b>: la has fallado alguna vez y la última la acertaste, pero solo una vez seguida. Puede haber sido suerte, porque con 3 o 4 opciones se acierta por azar entre un 25 y un 33 % de las veces.</li>
+          <li><b class="st st-wrong">Fallada</b>: la última vez la fallaste.</li>
+          <li><b class="st st-new">Sin hacer</b>: nunca la has respondido.</li>
+        </ul>
+        <p>Ejemplo: fallo, fallo, acierto, fallo, acierto → <b>en recuperación</b>. Si la aciertas una vez más, pasa a dominada. «Por repasar» incluye las falladas y las que están en recuperación. El modo estudio no cuenta, porque ahí no respondes.</p>
+      </div>
+      <div class="statusbar" id="statusbar"></div>
+      <div class="opts-row" style="margin-top:6px"><div class="t">Copia de seguridad<small>Descarga tu progreso en un archivo .txt para no perderlo si borras el navegador o para pasarlo a otro ordenador o al móvil.</small></div>
+        <div class="pbtns"><button class="btn ghost" id="exportBtn">Descargar progreso</button><button class="btn ghost" id="importBtn">Cargar archivo</button><input type="file" id="importFile" accept=".txt,.json,text/plain,application/json" hidden></div></div>
+      <div class="opts-row"><div class="t">Empezar de cero<small>Borra el historial de este navegador</small></div><button class="link" id="clearWrong">Borrar progreso</button></div>
     </div>
     <footer>Preguntas y respuestas de las actividades de repaso de la asignatura. Herramienta de estudio no oficial. Tu progreso y tus ajustes se guardan solo en este navegador.</footer>
   </div>
@@ -374,8 +407,21 @@ const ls = {
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} },
   del(k){ try{ localStorage.removeItem(k) }catch(e){} }
 };
-const prog = { get: () => ls.get('udprog', {}), set: v => ls.set('udprog', v) };
-(function migrate(){ const w = ls.get('udwrong', null); if (!w) return; const p = prog.get(); for (const k in w) if (!(k in p)) p[k]=0; prog.set(p); ls.del('udwrong'); })();
+const HMAX = 10;
+const hist = { get: () => ls.get('udhist', {}), set: v => ls.set('udhist', v) };
+(function migrate(){ const h = hist.get(); let ch = false;
+  const old = ls.get('udprog', null); if (old) { for (const k in old) if (!(k in h)) { h[k] = [old[k]]; ch = true; } ls.del('udprog'); }
+  const w = ls.get('udwrong', null); if (w) { for (const k in w) if (!(k in h)) { h[k] = [0]; ch = true; } ls.del('udwrong'); }
+  if (ch) hist.set(h); })();
+// estado de una pregunta a partir de su historial (1 = acierto, 0 = fallo)
+function status(arr){
+  if (!arr || !arr.length) return 'new';
+  if (arr[arr.length-1] === 0) return 'wrong';
+  let streak = 0; for (let i = arr.length-1; i >= 0 && arr[i] === 1; i--) streak++;
+  if (!arr.includes(0)) return 'mastered';
+  return streak >= 2 ? 'mastered' : 'recovering';
+}
+const ST = { mastered:'Dominada', recovering:'En recuperación', wrong:'Fallada', new:'Sin hacer' };
 const byId = Object.fromEntries(Q.map(q => [q.id, q]));
 const subs = [...new Set(Q.map(q => q.s))];
 const saved = ls.get('udsettings', {});
@@ -403,7 +449,37 @@ function seg(id, key, cast){ $$('#'+id+' button').forEach(b => b.onclick = () =>
 seg('src','src'); seg('order','order'); seg('pen','pen',Number); seg('hist','hist');
 $$('#modes .mode').forEach(m => m.onclick = () => { opt.mode = m.dataset.v; paint(); });
 $('#auto').onchange = e => { opt.auto = e.target.checked; paint(); };
-$('#clearWrong').onclick = () => { if (confirm('¿Borrar todo tu progreso guardado en este navegador?')) { prog.set({}); paint(); toast('Progreso borrado'); } };
+$('#clearWrong').onclick = () => { if (confirm('¿Borrar todo tu progreso guardado en este navegador? Si quieres conservarlo, descárgalo antes.')) { hist.set({}); paint(); toast('Progreso borrado'); } };
+$('#howBtn').onclick = () => { $('#howto').classList.remove('hide'); $('#progCard').scrollIntoView({behavior:'smooth'}); };
+$('#exportBtn').onclick = () => {
+  const data = { app:'repaso-ud3-ud4', version:2, exportado: new Date().toISOString(), historial: hist.get(), ajustes: opt, tema: localStorage.getItem('udtheme') || 'auto', test_a_medias: ls.get('udsession', null) };
+  const n = Object.keys(data.historial).length;
+  const head = `Progreso de Repaso UD3-UD4 (https://xbofi.github.io/repaso-aprendizaje-ud3-ud4/)\nExportado: ${new Date().toLocaleString('es-ES')} · ${n} preguntas practicadas\nPara recuperarlo: en la web, «Tu progreso» → «Cargar archivo» y elige este archivo. No edites las líneas de abajo.\n---\n`;
+  const blob = new Blob([head + JSON.stringify(data)], { type:'text/plain;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `progreso-repaso-ud3-ud4-${new Date().toLocaleDateString('sv-SE')}.txt`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Progreso descargado');
+};
+$('#importBtn').onclick = () => $('#importFile').click();
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const txt = await f.text(); const j = JSON.parse(txt.slice(txt.indexOf('{')));
+    const h = j.historial || j.udhist; if (!h || typeof h !== 'object') throw new Error('sin historial');
+    const clean = {}; for (const k in h) if (byId[k] && Array.isArray(h[k])) clean[k] = h[k].filter(v => v===0 || v===1).slice(-HMAX);
+    const cur = hist.get(), nCur = Object.keys(cur).length, nNew = Object.keys(clean).length;
+    let merged = clean;
+    if (nCur) {
+      const replace = confirm(`El archivo tiene ${nNew} preguntas practicadas y en este navegador hay ${nCur}.\n\nAceptar: sustituir por el archivo.\nCancelar: combinar los dos (se suman los intentos).`);
+      if (!replace) { merged = Object.assign({}, cur); for (const k in clean) merged[k] = (cur[k] || []).concat(clean[k]).slice(-HMAX); }
+    }
+    hist.set(merged);
+    if (j.ajustes) { Object.assign(opt, j.ajustes); sel.clear(); (opt.sel || subs).filter(x => subs.includes(x)).forEach(x => sel.add(x)); }
+    if (j.tema) setTheme(j.tema);
+    if (j.test_a_medias && !ls.get('udsession', null)) ls.set('udsession', j.test_a_medias);
+    paint(); toast(`Progreso cargado: ${Object.keys(merged).length} preguntas`);
+  } catch (err) { alert('No se ha podido leer el archivo. Tiene que ser uno descargado con «Descargar progreso».'); }
+};
 // count: slider + number + presets
 const setCount = (v, all) => { opt.countAll = !!all; if (!all) opt.count = v; paint(); };
 $('#countRange').oninput = e => setCount(+e.target.value, +e.target.value >= +e.target.max);
@@ -412,26 +488,28 @@ $('#countNum').onchange = e => { const max = +e.target.max; let v = parseInt(e.t
 $$('#presets button').forEach(b => b.onclick = () => b.dataset.v==='all' ? setCount(0, true) : setCount(+b.dataset.v, false));
 
 function pool(){
-  const p = prog.get();
-  return Q.filter(q => sel.has(q.s) && (opt.src==='all' || q.f===opt.src) && (
-    opt.hist==='all' || (opt.hist==='wrong' && p[q.id]===0) || (opt.hist==='new' && !(q.id in p)) || (opt.hist==='notok' && p[q.id]!==1)));
+  const h = hist.get();
+  return Q.filter(q => { if (!sel.has(q.s) || !(opt.src==='all' || q.f===opt.src)) return false; const st = status(h[q.id]);
+    return opt.hist==='all' || (opt.hist==='wrong' && (st==='wrong' || st==='recovering')) || (opt.hist==='new' && st==='new') || (opt.hist==='notok' && st!=='mastered'); });
 }
 function take(n){ return opt.countAll ? n : Math.min(opt.count, n); }
 function paint(){
-  const p = prog.get();
+  const h = hist.get(), stOf = id => status(h[id]);
   $$('.pill').forEach(el => {
     const on = sel.has(el.dataset.s); el.classList.toggle('on', on); el.setAttribute('aria-checked', on);
-    const qs = Q.filter(q => q.s===el.dataset.s), m = qs.filter(q => p[q.id]===1).length;
+    const qs = Q.filter(q => q.s===el.dataset.s), m = qs.filter(q => stOf(q.id)==='mastered').length;
     el.querySelector('.m').style.width = (m/qs.length*100)+'%';
-    el.querySelector('small').textContent = m ? `${m}/${qs.length} bien` : `${qs.length} preg.`;
+    el.querySelector('small').textContent = m ? `${m}/${qs.length} dominadas` : `${qs.length} preg.`;
     el.title = `${m} de ${qs.length} dominadas`;
   });
   $$('.switch').forEach(b => { const mine = subs.filter(s => s.startsWith(b.dataset.unit)); b.textContent = mine.every(s => sel.has(s)) ? 'Quitar todas' : `Toda la ${b.dataset.unit}`; });
-  const vals = Object.values(p);
-  $('#wrongCount').textContent = vals.filter(v => v===0).length;
-  $('#newCount').textContent = Q.length - Object.keys(p).filter(k => byId[k]).length;
-  $('#seenStat').textContent = Object.keys(p).filter(k => byId[k]).length;
-  $('#masteredStat').textContent = Math.round(vals.filter(v => v===1).length/Q.length*100)+'%';
+  const cnt = { mastered:0, recovering:0, wrong:0, new:0 }; Q.forEach(q => cnt[stOf(q.id)]++);
+  $('#wrongCount').textContent = cnt.wrong + cnt.recovering;
+  $('#newCount').textContent = cnt.new;
+  $('#seenStat').textContent = Q.length - cnt.new;
+  $('#reviewStat').textContent = cnt.wrong + cnt.recovering;
+  $('#masteredStat').textContent = Math.round(cnt.mastered/Q.length*100)+'%';
+  $('#statusbar').innerHTML = `<div class="sbar">${['mastered','recovering','wrong','new'].map(k => `<i class="st-${k}" style="flex:${cnt[k]}"></i>`).join('')}</div><div class="slegend">${['mastered','recovering','wrong','new'].map(k => `<span><b class="dot st-${k}"></b>${ST[k]} ${cnt[k]}</span>`).join('')}</div>`;
   [['src','src'],['order','order'],['pen','pen'],['hist','hist']].forEach(([id,k]) => $$('#'+id+' button').forEach(b => b.classList.toggle('on', b.dataset.v===String(opt[k]))));
   $$('#modes .mode').forEach(m => m.classList.toggle('on', m.dataset.v===opt.mode));
   $('#auto').checked = opt.auto;
@@ -525,7 +603,7 @@ function answer(o){
   persist(); render();
   if (S.mode==='instant' && S.auto && o===it.q.c && S.i < S.items.length-1) autoT = setTimeout(next, 1000);
 }
-function record(it){ const p = prog.get(); p[it.q.id] = it.ans===it.q.c ? 1 : 0; prog.set(p); }
+function record(it){ const h = hist.get(); h[it.q.id] = (h[it.q.id] || []).concat(it.ans===it.q.c ? 1 : 0).slice(-HMAX); hist.set(h); }
 function next(){ if (S.i < S.items.length-1) { S.i++; persist(); render(); rerun(); window.scrollTo(0,0); } else finish(true); }
 function prev(){ if (S.i>0) { S.i--; persist(); render(); rerun(); } }
 $('#next').onclick = next; $('#prev').onclick = prev;
@@ -561,9 +639,11 @@ function finish(ask){
 function review(which){
   const list = S.items.filter(x => which==='all' || x.ans!==x.q.c);
   $('#rtitle').textContent = which==='all' ? `Todas (${list.length})` : `Fallos y sin responder (${list.length})`;
+  const H = hist.get();
   $('#rlist').innerHTML = list.map(x => {
     const ok = x.ans===x.q.c;
-    return `<div class="rev ${ok?'':'bad'}"><span class="chip ${x.q.u.toLowerCase()}">${x.q.s} · ${x.q.f==='K'?'Kahoot':'Ponte a prueba'}</span><div class="qq">${esc(x.q.q)}</div>`+
+    const hh = H[x.q.id] || [], st = status(hh);
+    return `<div class="rev ${ok?'':'bad'}"><span class="chip ${x.q.u.toLowerCase()}">${x.q.s} · ${x.q.f==='K'?'Kahoot':'Ponte a prueba'}</span> <span class="hist" title="Tus últimos intentos">${hh.map(v => `<i class="${v?'h1':'h0'}"></i>`).join('')}<em class="st-t st-${st}">${ST[st]}</em></span><div class="qq">${esc(x.q.q)}</div>`+
       (ok ? `<div class="a ok">✓ ${esc(x.q.o[x.q.c])}</div>` :
       (x.ans===null ? `<div class="a ko">Sin responder</div>` : `<div class="a ko">✗ Tu respuesta: ${esc(x.q.o[x.ans])}</div>`) + `<div class="a ok">✓ Correcta: ${esc(x.q.o[x.q.c])}</div>`) + `</div>`;
   }).join('') || '<p style="color:var(--mute);text-align:center">Ningún fallo.</p>';
