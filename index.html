@@ -216,8 +216,6 @@ footer{text-align:center;color:var(--faint);font-size:.76rem;padding:10px 18px 3
         <div class="seg" id="count"><button data-v="10">10</button><button data-v="20">20</button><button data-v="40">40</button><button data-v="0" class="on">Todas</button></div></div>
       <div class="opts-row"><div class="t">Orden de las preguntas</div>
         <div class="seg" id="order"><button data-v="seq">En orden</button><button data-v="rand" class="on">Aleatorio</button></div></div>
-      <div class="opts-row"><div class="t">Orden de las opciones</div>
-        <div class="seg" id="optorder"><button data-v="seq">Original</button><button data-v="rand" class="on">Mezcladas</button></div></div>
       <div class="opts-row" id="penRow"><div class="t">Los fallos restan<small>Acierto +1 · fallo −1/(opciones−1)</small></div>
         <div class="seg" id="pen"><button data-v="0" class="on">No</button><button data-v="1">Sí</button></div></div>
     </div>
@@ -302,7 +300,7 @@ $$('.pill').forEach(p => p.onclick = () => { const s = p.dataset.s; sel.has(s) ?
 $$('.switch').forEach(b => b.onclick = () => { const u = b.dataset.unit, mine = subs.filter(s => s.startsWith(u)); const all = mine.every(s => sel.has(s)); mine.forEach(s => all ? sel.delete(s) : sel.add(s)); paint(); });
 $$('[data-pick]').forEach(b => b.onclick = () => { sel.clear(); if (b.dataset.pick==='all') subs.forEach(s => sel.add(s)); paint(); });
 function seg(id, key, cast){ $$('#'+id+' button').forEach(b => b.onclick = () => { opt[key] = cast ? cast(b.dataset.v) : b.dataset.v; $$('#'+id+' button').forEach(x => x.classList.toggle('on', x===b)); paint(); }); }
-seg('src','src'); seg('order','order'); seg('optorder','optorder'); seg('count','count',Number); seg('pen','pen',Number);
+seg('src','src'); seg('order','order'); seg('count','count',Number); seg('pen','pen',Number);
 $$('#modes .mode').forEach(m => m.onclick = () => { opt.mode = m.dataset.v; $$('#modes .mode').forEach(x => x.classList.toggle('on', x===m)); paint(); });
 $('#onlyWrong').onchange = paint;
 $('#clearWrong').onclick = () => { if (confirm('¿Borrar todo tu progreso guardado en este navegador?')) { store.set({}); paint(); } };
@@ -334,7 +332,7 @@ const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Ma
 function start(list){
   let qs = list || pool();
   if (!list) { if (opt.order==='rand') qs = shuffle(qs); if (opt.count && opt.count < qs.length) qs = qs.slice(0, opt.count); }
-  S = { items: qs.map(q => ({ q, perm: opt.optorder==='rand' ? shuffle(q.o.map((_,i)=>i)) : q.o.map((_,i)=>i), ans: null })), i: 0, mode: opt.mode, pen: opt.pen, base: qs, streak: 0, best: 0 };
+  S = { items: qs.map(q => ({ q, perm: shuffle(q.o.map((_,i)=>i)), ans: null })), i: 0, mode: opt.mode, pen: opt.pen, base: qs, streak: 0, best: 0 };
   show('quiz'); render();
 }
 function show(id){ ['setup','quiz','result'].forEach(x => $('#'+x).classList.toggle('hide', x!==id)); window.scrollTo(0,0); }
