@@ -228,6 +228,11 @@ footer{text-align:center;color:var(--faint);font-size:.76rem;padding:10px 18px 3
 .countbox input[type=range]:disabled{opacity:.4}
 @media (max-width:560px){.countbox{justify-content:flex-start}.countbox input[type=range]{flex:1 1 100%}.presets{justify-content:flex-start}.opts-row .t{flex:1 1 100%}.opts-row .seg,.opts-row .toggle{margin-left:auto}}
 
+.grid button.flag{position:relative}
+.grid button.flag:after{content:"";position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--u4);border:2px solid var(--bg)}
+.examtools{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:14px;font-size:.8rem;color:var(--faint)}
+.examtools .link{font-size:.82rem;color:var(--mute)}
+
 </style>
 </head>
 <body>
@@ -321,7 +326,7 @@ footer{text-align:center;color:var(--faint);font-size:.76rem;padding:10px 18px 3
       <div id="fb"></div>
     </div>
     <div id="gridWrap"></div>
-    <div class="keys">Teclado: <kbd>1</kbd>–<kbd>4</kbd> o <kbd>A</kbd>–<kbd>D</kbd> responder · <kbd>Enter</kbd> / <kbd>→</kbd> siguiente · <kbd>←</kbd> anterior · <kbd>Esc</kbd> inicio. En el móvil puedes deslizar.</div>
+    <div class="keys">Teclado: <kbd>1</kbd>–<kbd>4</kbd> o <kbd>A</kbd>–<kbd>D</kbd> responder · <kbd>Enter</kbd> / <kbd>→</kbd> siguiente · <kbd>←</kbd> anterior · <kbd>Esc</kbd> inicio · en examen <kbd>M</kbd> marcar y <kbd>Supr</kbd> borrar respuesta. En el móvil puedes deslizar.</div>
   </div>
   <div class="qnav"><div class="in">
     <button class="btn ghost" id="prev">← Anterior</button>
@@ -448,8 +453,8 @@ function paint(){
 const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 
 /* ---------- session (resumable) ---------- */
-function persist(){ if (!S || S.mode==='study') return ls.del('udsession'); ls.set('udsession', { items: S.items.map(x => [x.q.id, x.perm, x.ans]), i: S.i, mode: S.mode, pen: S.pen, streak: S.streak, best: S.best, auto: S.auto }); }
-function loadSession(){ const d = ls.get('udsession', null); if (!d || !d.items || !d.items.every(x => byId[x[0]])) return null; return { items: d.items.map(([id,perm,ans]) => ({ q: byId[id], perm, ans })), i: d.i, mode: d.mode, pen: d.pen, streak: d.streak||0, best: d.best||0, auto: d.auto, base: d.items.map(x => byId[x[0]]) }; }
+function persist(){ if (!S || S.mode==='study') return ls.del('udsession'); ls.set('udsession', { items: S.items.map(x => [x.q.id, x.perm, x.ans, x.flag?1:0]), i: S.i, mode: S.mode, pen: S.pen, streak: S.streak, best: S.best, auto: S.auto }); }
+function loadSession(){ const d = ls.get('udsession', null); if (!d || !d.items || !d.items.every(x => byId[x[0]])) return null; return { items: d.items.map(([id,perm,ans,flag]) => ({ q: byId[id], perm, ans, flag: !!flag })), i: d.i, mode: d.mode, pen: d.pen, streak: d.streak||0, best: d.best||0, auto: d.auto, base: d.items.map(x => byId[x[0]]) }; }
 function paintResume(){
   const s = loadSession(); $('#resume').classList.toggle('hide', !s);
   if (s) { const done = s.items.filter(x => x.ans!==null).length; $('#resumeInfo').textContent = `${MODES[s.mode]} · ${done} de ${s.items.length} respondidas · ibas por la ${s.i+1}`; }
@@ -472,6 +477,7 @@ $('#brand').onclick = goHome; $('#toHome').onclick = goHome; $('#home').onclick 
 function render(){
   clearTimeout(autoT);
   const it = S.items[S.i], q = it.q, n = S.items.length;
+  S.seen = Math.max(S.seen||0, S.i+1);
   $('#qpos').textContent = `Pregunta ${S.i+1} de ${n}`;
   $('#qmode').textContent = MODES[S.mode];
   $('#qbar').style.width = ((S.i+1)/n*100)+'%';
@@ -494,11 +500,14 @@ function render(){
                       : `<div class="fb ko"><div>Incorrecto<small>La correcta es la ${L[it.perm.indexOf(q.c)]}: ${esc(q.o[q.c])}</small></div></div>`;
   }
   if (S.mode==='study') fb = `<div class="fb info"><div>Respuesta correcta: ${L[it.perm.indexOf(q.c)]}</div></div>`;
+  if (S.mode==='exam') fb = `<div class="examtools"><button class="link" id="flagBtn">${it.flag ? 'Quitar marca de revisar' : 'Marcar para revisar'}</button>${it.ans!==null ? '<button class="link" id="clearAns">Borrar respuesta</button>' : ''}<span>Pulsa otra opción para cambiar la respuesta</span></div>`;
   $('#fb').innerHTML = fb;
+  if ($('#flagBtn')) $('#flagBtn').onclick = () => { it.flag = !it.flag; persist(); render(); };
+  if ($('#clearAns')) $('#clearAns').onclick = () => { it.ans = null; persist(); render(); };
   // navigator
-  if (S.mode!=='study' && n>1) {
-    $('#gridWrap').innerHTML = `<div class="gridlbl">Ir a la pregunta</div><div class="grid">${S.items.map((x,i) => {
-      let c = x.ans===null ? '' : S.mode==='instant' ? (x.ans===x.q.c ? 'g-ok' : 'g-ko') : 'done';
+  if (n>1) {
+    $('#gridWrap').innerHTML = `<div class="gridlbl">Ir a la pregunta${S.mode==='exam' ? ' · puedes cambiar tus respuestas hasta terminar' : ''}</div><div class="grid">${S.items.map((x,i) => {
+      let c = S.mode==='study' ? (i < S.seen ? 'done' : '') : x.ans===null ? '' : S.mode==='instant' ? (x.ans===x.q.c ? 'g-ok' : 'g-ko') : 'done'; if (x.flag) c += ' flag';
       return `<button class="${c} ${i===S.i?'cur':''}" data-i="${i}">${i+1}</button>`; }).join('')}</div>`;
     $$('#gridWrap .grid button').forEach(b => b.onclick = () => { S.i = +b.dataset.i; persist(); render(); rerun(); });
   } else $('#gridWrap').innerHTML = '';
@@ -510,6 +519,7 @@ function rerun(){ const c = $('#qcard'); c.style.animation='none'; c.offsetHeigh
 function answer(o){
   const it = S.items[S.i];
   if (S.mode==='study' || (S.mode==='instant' && it.ans!==null)) return;
+  if (S.mode==='exam' && it.ans===o) { it.ans = null; persist(); render(); return; }
   it.ans = o;
   if (S.mode==='instant') { record(it); if (o===it.q.c) { S.streak++; S.best=Math.max(S.best,S.streak); } else S.streak=0; }
   persist(); render();
@@ -524,7 +534,8 @@ $('#quit').onclick = () => finish(true);
 function finish(ask){
   if (S.mode==='study') { ls.del('udsession'); show('setup'); return; }
   const blank = S.items.filter(x => x.ans===null).length;
-  if (ask && blank && !confirm(`Te quedan ${blank} sin responder. ¿Terminar y ver el resultado?`)) return;
+  const flagged = S.items.filter(x => x.flag).length;
+  if (ask && (blank || flagged) && !confirm([blank ? `Te quedan ${blank} sin responder.` : '', flagged ? `Tienes ${flagged} marcadas para revisar.` : ''].join(' ') + ' ¿Terminar y ver el resultado?')) return;
   if (S.mode==='exam') S.items.filter(x => x.ans!==null).forEach(record);
   ls.del('udsession');
   const n = S.items.length, ok = S.items.filter(x => x.ans===x.q.c).length, ko = S.items.filter(x => x.ans!==null && x.ans!==x.q.c).length;
@@ -573,6 +584,8 @@ document.addEventListener('keydown', e => {
   else if (e.key==='Enter' || e.key==='ArrowRight') { next(); e.preventDefault(); }
   else if (e.key==='ArrowLeft') { prev(); e.preventDefault(); }
   else if (e.key==='Escape') goHome();
+  else if (S.mode==='exam' && k==='M') { it.flag = !it.flag; persist(); render(); }
+  else if (S.mode==='exam' && (e.key==='Backspace' || e.key==='Delete')) { it.ans = null; persist(); render(); }
 });
 let tx = null, ty = null;
 $('#quiz').addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, {passive:true});
